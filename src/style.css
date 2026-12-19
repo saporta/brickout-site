@@ -82,6 +82,38 @@ body {
   visibility: hidden;
 }
 :root[data-docked] .site-header-home { visibility: visible; }
+
+/* Sticky shop link, top right: the same outline button as /shop's "back"
+   link. Over the dark hero / footer it is drawn in off-white; over the
+   off-white logs (data-shop-on-light, set in App) in dark grey. */
+.shop-button {
+  position: fixed;
+  top: 16px;
+  right: 1.8vw;
+  z-index: 30; /* above the chrome logo layer */
+  padding: 10px 16px;
+  border: 1px solid rgba(254, 254, 243, 0.4);
+  color: var(--brand-offwhite);
+  font-family: 'GT Pressura Mono VF Trial', 'GT Pressura Mono', 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+:root[data-shop-on-light] .shop-button {
+  background: var(--brand-offwhite); /* the back button's off-white page, so it reads over the photo too */
+  border-color: var(--brand-lightgrey);
+  color: var(--brand-darkgrey);
+}
+.shop-button:hover,
+.shop-button:focus-visible,
+:root[data-shop-on-light] .shop-button:hover,
+:root[data-shop-on-light] .shop-button:focus-visible {
+  background: var(--brand-green);
+  border-color: var(--brand-green);
+  color: var(--brand-offwhite);
+}
 .chrome-logo canvas {
   display: block;
   width: 100%;
@@ -272,6 +304,7 @@ body {
 @media (max-width: 720px) {
   :root { --header-h: 56px; } /* DOCK.headerMobile */
   .site-header-home { width: 130px; }
+  .shop-button { top: 12px; padding: 8px 10px; font-size: 10px; }
   .split { grid-template-columns: 1fr; padding: 40px 16px; min-height: auto; row-gap: 48px; }
   .site-footer { padding: 16px; }
   .footer-wordmark { width: 80px; }

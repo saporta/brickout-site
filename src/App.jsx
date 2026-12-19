@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ChromeLogo from './ChromeLogo.jsx';
 import GlassesModel from './GlassesModel.jsx';
 import useWallOfText from './useWallOfText.js';
@@ -35,6 +35,24 @@ export default function App() {
   useWallOfText(splitRef);
   useFlowText(splitRef, silhouetteRef);
 
+  // The shop button is drawn dark over the off-white logs, light elsewhere.
+  useEffect(() => {
+    const root = document.documentElement;
+    const check = () => {
+      const r = splitRef.current?.getBoundingClientRect();
+      const y = 34; // the button's vertical middle
+      root.toggleAttribute('data-shop-on-light', !!r && r.top <= y && r.bottom > y);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      root.removeAttribute('data-shop-on-light');
+    };
+  }, []);
+
   return (
     <>
       {/* The chrome logo shrinks to the top on scroll (see ChromeLogo); this is the click target over it */}
@@ -48,6 +66,9 @@ export default function App() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         />
+        <a className="shop-button" href={`${import.meta.env.BASE_URL}shop/`}>
+          SHOP BRICKOUT
+        </a>
       </header>
       <ChromeLogo />
 

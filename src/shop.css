@@ -1,0 +1,68 @@
+/* /shop: empty for now, a "coming soon" in the brand palette */
+:root {
+  --brand-green: #1b3f35;
+  --brand-blue: #1d6992;
+  --brand-offwhite: #fefef3;
+  --brand-lightgrey: #d3d1cf;
+  --brand-darkgrey: #2d2b27;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: var(--brand-offwhite);
+  color: var(--brand-darkgrey);
+  font-family: 'GT Pressura Mono VF Trial', 'GT Pressura Mono', 'JetBrains Mono', monospace;
+}
+.shop {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 48px 6vw;
+  text-align: center;
+}
+.shop-mark {
+  width: clamp(72px, 9vw, 120px);
+  height: auto;
+  margin-bottom: 6px;
+}
+.shop-label {
+  margin: 0;
+  font-size: max(11px, 0.8vw);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--brand-blue);
+}
+.shop-title {
+  margin: 0;
+  font-size: clamp(56px, 11vw, 190px);
+  font-weight: 1000;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  color: var(--brand-green);
+}
+.shop-line {
+  margin: 6px 0 0;
+  font-size: max(13px, 1vw);
+}
+.shop-line strong { color: var(--brand-green); font-weight: 800; }
+.shop-back {
+  margin-top: 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--brand-lightgrey);
+  color: var(--brand-darkgrey);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.shop-back:hover,
+.shop-back:focus-visible {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: var(--brand-offwhite);
+}
