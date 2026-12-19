@@ -11,7 +11,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 // Hovering the glasses fades them to their real materials from the .blend
 // (chrome front, matte black arms, dark glass lenses) in a dark chrome studio.
 
-const MODEL_URL = '/models/glasses.glb';
+const MODEL_URL = `${import.meta.env.BASE_URL}models/glasses.glb`;
 const SPIN_SPEED = 0.05; // rad/s: one full turn about every 2 minutes
 const TILT = 0.12; // slight look-down so the top of the frame reads
 // The whole turning volume (bounding sphere) stays inside the canvas, so no
@@ -192,7 +192,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       camera.updateProjectionMatrix();
     };
 
-    const draco = new DRACOLoader().setDecoderPath('/draco/');
+    const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
     const loader = new GLTFLoader().setDRACOLoader(draco);
     let disposed = false;
     loader.load(MODEL_URL, (gltf) => {

@@ -17,7 +17,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 //     background (the hero video shows through).
 //  3. AgX tone mapping (like the .blend's AgX), then a little film grain.
 
-const LOGO_URL = '/models/brickout_logo.glb';
+const LOGO_URL = `${import.meta.env.BASE_URL}models/brickout_logo.glb`;
 
 // Blender (x, y, z) -> three (x, z, -y)
 const b2t = (x, y, z) => new THREE.Vector3(x, z, -y);

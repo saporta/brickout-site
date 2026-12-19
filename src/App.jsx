@@ -5,7 +5,7 @@ import useWallOfText from './useWallOfText.js';
 import useFlowText from './useFlowText.js';
 
 // Drop the hero video at public/video/hero.mp4 (and optionally hero.webm).
-const HERO_VIDEO = '/video/hero.mp4';
+const HERO_VIDEO = `${import.meta.env.BASE_URL}video/hero.mp4`;
 
 // Fast but smooth scroll (the browser's own smooth scroll is slow and
 // varies by browser). Eases in and out over SCROLL_MS.
@@ -119,7 +119,7 @@ export default function App() {
             </article>
 
             <article className="log log--03">
-              <img className="log-03-photo" src="/images/sprint.jpg" alt="Side profile of a man in motion wearing SPRINT glasses, lit cyan in the dark" />
+              <img className="log-03-photo" src={`${import.meta.env.BASE_URL}images/sprint.jpg`} alt="Side profile of a man in motion wearing SPRINT glasses, lit cyan in the dark" />
               <h3 className="log-title">LOG 03 // SPRINT</h3>
               <p>
                 <strong className="accent">SPRINT</strong> is the first artifact made for them: <span className="nobreak">low-drag</span> wraparound geometry tuned for
@@ -127,14 +127,14 @@ export default function App() {
                 protection, genderless by design. Known side effect: forward motion becomes
                 permanent.
               </p>
-              <img className="log-03-icon" src="/images/glasses_icon.svg" alt="" />
+              <img className="log-03-icon" src={`${import.meta.env.BASE_URL}images/glasses_icon.svg`} alt="" />
             </article>
           </div>
         </section>
       </main>
 
       <footer className="site-footer">
-        <img className="footer-wordmark" src="/images/brickout_wordmark.svg" alt="BRICKOUT" />
+        <img className="footer-wordmark" src={`${import.meta.env.BASE_URL}images/brickout_wordmark.svg`} alt="BRICKOUT" />
         <p className="footer-line">
           &copy; 2026 BRICKOUT Co. &middot; Find us on{' '}
           {/* Replace with the real Instagram URL */}
