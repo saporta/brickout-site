@@ -138,7 +138,7 @@ export default function App() {
         <p className="footer-line">
           &copy; 2026 BRICKOUT Co. &middot; Find us on{' '}
           {/* Replace with the real Instagram URL */}
-          <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Instagram</a>
+          <a href="https://www.instagram.com/_brickout/" target="_blank" rel="noreferrer">Instagram</a>
         </p>
       </footer>
     </>
