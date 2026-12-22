@@ -247,7 +247,8 @@ const trailFragment = /* glsl */ `
     gl_FragColor = vec4(col, alpha);
   }`;
 
-export default function ChromeLogo() {
+// trailOnly: just the mouse trail, no logo (shop page).
+export default function ChromeLogo({ trailOnly = false }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -382,7 +383,7 @@ export default function ChromeLogo() {
     };
 
     let disposed = false;
-    new GLTFLoader().load(LOGO_URL, (gltf) => {
+    if (!trailOnly) new GLTFLoader().load(LOGO_URL, (gltf) => {
       if (disposed) return;
       const model = gltf.scene;
       model.traverse((o) => {
@@ -509,10 +510,11 @@ export default function ChromeLogo() {
 
     const lightPos = new THREE.Vector3();
     let frameId;
+    let trailShown = false;
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       if (renderer.getPixelRatio() !== currentPixelRatio()) fit();
-      updateDock();
+      if (!trailOnly) updateDock();
 
       if (current.distanceToSquared(target) > 1e-7 || reflectionsDirty) {
         current.lerp(target, 0.08);
@@ -525,6 +527,9 @@ export default function ChromeLogo() {
       }
 
       updateTrail();
+      // Nothing to draw between strokes (one last frame clears the canvas).
+      if (trailOnly && !trailQuad.visible && !trailShown) return;
+      trailShown = trailQuad.visible;
       grain.uniforms.seed.value = (grain.uniforms.seed.value + 1.618) % 100;
       composer.render();
     };

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
-// Live text wrap around the turning hologram glasses (LOG 01).
+// Live text wrap around the turning hologram glasses (LOG 02).
 //
-// CSS can't wrap text around an object sitting across two columns, so this
+// CSS can't wrap text around a turning 3D object, so this
 // lays the text out itself: for every line it asks the glasses for the span
 // they cover at that height (GlassesModel's silhouette), and fills the free
 // space left and right of it word by word. It re-flows whenever the glasses
@@ -21,10 +21,9 @@ const RESERVE_ANGLES = 24; // turn samples used to reserve the height
 const RELAYOUT_STEP = 0.004; // radians of turn between re-flows
 
 const COLUMNS = [
-  { sources: '.log--01 .log-01-body p' },
+  { sources: '.log--02 .log-body p' },
 ];
-const WALL_LINE = '.log--02 p'; // LOG 01 is sized to end on LOG 02's last line
-const SCALE_RANGE = [0.75, 1.25]; // how far LOG 01's type may drift for that
+const FRAME = '.log--02'; // positioned parent of the glasses: shared coordinates
 
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
@@ -66,7 +65,7 @@ export default function useFlowText(sectionRef, silhouetteRef) {
     const activate = () => {
       cols = COLUMNS.map(({ sources }) => {
         const ps = [...section.querySelectorAll(sources)];
-        ps.forEach((p) => { p.style.fontSize = ''; p.style.lineHeight = ''; p.classList.add('flow-source'); });
+        ps.forEach((p) => { p.classList.add('flow-source'); });
         const host = document.createElement('div');
         host.className = 'flow-host';
         host.setAttribute('aria-hidden', 'true');
@@ -129,10 +128,8 @@ export default function useFlowText(sectionRef, silhouetteRef) {
     };
 
     // Lay one column out; returns the line pieces and where the text ends.
-    const layout = (col, bands, box, scale = col.scale || 1) => {
-      const lh = col.lh * scale;
-      const space = col.space * scale;
-      const minSeg = col.minSeg * scale;
+    const layout = (col, bands, box) => {
+      const { lh, space, minSeg } = col;
       const W = box.width;
       const pieces = [];
       let y = 0;
@@ -151,7 +148,7 @@ export default function useFlowText(sectionRef, silhouetteRef) {
             const start = i;
             let lineW = 0;
             while (i < tokens.length) {
-              const w = tokens[i].width * scale + (i > start ? space : 0);
+              const w = tokens[i].width + (i > start ? space : 0);
               if (lineW + w > x1 - x0 + 0.5) break;
               lineW += w;
               i += 1;
@@ -167,7 +164,7 @@ export default function useFlowText(sectionRef, silhouetteRef) {
     };
 
     const boxOf = (host) => {
-      const s = section.getBoundingClientRect();
+      const s = section.querySelector(FRAME).getBoundingClientRect();
       const r = host.getBoundingClientRect();
       return { left: r.left - s.left, top: r.top - s.top, width: r.width };
     };
@@ -197,33 +194,18 @@ export default function useFlowText(sectionRef, silhouetteRef) {
       }
     };
 
-    // Fit LOG 01's type so its longest layout over a full turn ends on the
-    // wall's line (LOG 02's last line), then reserve exactly that height so
-    // the page never jumps. LOG 03 is fitted to the same line (useWallOfText).
+    // Reserve the height of the longest layout over a full turn, so the page
+    // never jumps while the glasses spin.
     const reserve = () => {
       const api = silhouetteRef.current;
-      const wall = section.querySelector(WALL_LINE);
-      const target = wall.getBoundingClientRect().bottom - section.getBoundingClientRect().top;
-      cols.forEach((col) => { col.host.style.height = ''; });
       const angles = api ? RESERVE_ANGLES : 1;
       const bandsAt = Array.from({ length: angles }, (_, k) => (
         api ? api.bands((k / angles) * Math.PI * 2) : null));
       cols.forEach((col) => {
         const box = boxOf(col.host);
-        const bottomAt = (scale) => bandsAt.reduce(
-          (m, bands) => Math.max(m, box.top + layout(col, bands, box, scale).end), 0);
-        let lo = SCALE_RANGE[0];
-        let hi = SCALE_RANGE[1];
-        for (let i = 0; i < 12; i += 1) {
-          const mid = (lo + hi) / 2;
-          if (bottomAt(mid) <= target + 0.5) lo = mid; else hi = mid;
-        }
-        col.scale = lo;
-        col.host.style.fontSize = `${col.size * lo}px`;
-        col.host.style.lineHeight = `${col.lh * lo}px`;
-        col.host.style.height = `${Math.max(target, bottomAt(lo)) - box.top}px`;
+        const end = bandsAt.reduce((m, bands) => Math.max(m, layout(col, bands, box).end), 0);
+        col.host.style.height = `${end}px`;
       });
-      section.dispatchEvent(new Event('wallrefit'));
     };
 
     let frame;
@@ -238,7 +220,6 @@ export default function useFlowText(sectionRef, silhouetteRef) {
       if (wide !== active) {
         if (wide) activate(); else deactivate();
         needsReserve = true;
-        section.dispatchEvent(new Event('wallrefit'));
       }
       if (!active) return;
 

@@ -66,7 +66,25 @@ body {
   pointer-events: none;
 }
 
-/* ---------- Docked logo (no bar, just the logo) ---------- */
+/* ---------- Docked logo ---------- */
+
+/* Dark, see-through header behind the docked logo, fading into the page.
+   Appears as the logo docks (--dock 0..1). */
+.header-shade {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 19; /* under the chrome logo layer */
+  height: calc(var(--header-h) * 1.9);
+  opacity: var(--dock, 0);
+  pointer-events: none;
+  background: linear-gradient(
+    rgb(10 10 10 / 0.88) 0%,
+    rgb(10 10 10 / 0.8) 35%,
+    rgb(10 10 10 / 0.5) 60%,
+    rgb(10 10 10 / 0.18) 82%,
+    rgb(10 10 10 / 0) 100%
+  );
+}
 
 
 
@@ -83,9 +101,8 @@ body {
 }
 :root[data-docked] .site-header-home { visibility: visible; }
 
-/* Sticky shop link, top right: the same outline button as /shop's "back"
-   link. Over the dark hero / footer it is drawn in off-white; over the
-   off-white logs (data-shop-on-light, set in App) in dark grey. */
+/* Sticky shop link, top right: the outline button of /shop's "back" link, in
+   off-white (it always sits on the hero or the dark header) */
 .shop-button {
   position: fixed;
   top: 16px;
@@ -101,15 +118,8 @@ body {
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-:root[data-shop-on-light] .shop-button {
-  background: var(--brand-offwhite); /* the back button's off-white page, so it reads over the photo too */
-  border-color: var(--brand-lightgrey);
-  color: var(--brand-darkgrey);
-}
 .shop-button:hover,
-.shop-button:focus-visible,
-:root[data-shop-on-light] .shop-button:hover,
-:root[data-shop-on-light] .shop-button:focus-visible {
+.shop-button:focus-visible {
   background: var(--brand-green);
   border-color: var(--brand-green);
   color: var(--brand-offwhite);
@@ -163,7 +173,7 @@ body {
   white-space: nowrap;
 }
 
-/* ---------- Logs: 60 / 40 grid (landing-scheme.indd) ---------- */
+/* ---------- Logs (Figma frame "landing", 1440 wide) ---------- */
 
 .split,
 .site-footer {
@@ -171,26 +181,50 @@ body {
   font-family: 'GT Pressura Mono VF Trial', 'GT Pressura Mono', 'JetBrains Mono', monospace;
 }
 
+/* --u is one pixel of the 1440px Figma frame, so every measure below is the
+   number from the frame and the proportions hold at any width.
+   Columns: 20 | titles 386 | 26 | text 582 | 20 | photo 386 | 20 */
 .split {
-  display: grid;
-  grid-template-columns: 3fr 2fr; /* 60 / 40 */
-  column-gap: 1.2vw;
+  --u: calc(100cqw / 1440);
+  container-type: inline-size;
+  scroll-margin-top: calc(var(--header-h) * 1.6); /* where the hero arrow stops: LOG 01 level with its title */
+  display: flow-root;
   position: relative;
-  padding: 2.2vw 1.8vw 3vw; /* ends with the wall of text, no empty band */
   background: var(--brand-offwhite);
   color: var(--brand-darkgrey);
 }
 
-.split-col { min-width: 0; }
-
-.split-col--side {
+.log {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 1.2vw;
-  align-items: start;
+  grid-template-columns: calc(386 * var(--u)) calc(582 * var(--u));
+  column-gap: calc(26 * var(--u));
+  margin-left: calc(20 * var(--u));
+  font-size: max(13px, calc(20 * var(--u)));
+  line-height: 1.35;
 }
+.log--01 { margin-top: calc(28 * var(--u)); }
 
-.log { position: relative; z-index: 1; } /* text above the hologram */
+/* The title sticks while its own text scrolls by. The space before the next
+   log is padding inside the text cell, so the title holds until the next
+   title touches it and pushes it up. */
+.log-title {
+  position: sticky;
+  top: calc(var(--header-h) * 1.9); /* just below the header's fade */
+  z-index: 2;
+  align-self: start;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 800;
+  text-align: right;
+  color: var(--brand-green);
+}
+.log-body {
+  position: relative;
+  z-index: 1; /* text above the hologram */
+  padding-bottom: calc(57 * var(--u));
+}
+.log--01 .log-body { padding-bottom: calc(49 * var(--u)); }
 .log p { margin: 0; }
 .nobreak { white-space: nowrap; }
 
@@ -200,43 +234,32 @@ body {
   font-weight: 800;
 }
 
-.log-title {
-  margin: 0 0 1.4em;
-  font-size: max(12px, 0.95vw);
-  font-weight: 1000;
-  letter-spacing: 0.02em;
-  color: var(--brand-green);
+/* Photo: flush with the top of the section */
+.logs-photo {
+  position: absolute;
+  top: 0;
+  right: calc(20 * var(--u));
+  width: calc(386 * var(--u));
+  height: calc(580 * var(--u));
+  object-fit: cover;
 }
-.log-title--large {
-  font-size: max(18px, 2vw);
-  margin-bottom: 0.9em;
-}
-
-/* LOG 01: big statement text, glasses turning behind it
-   (where the mockup's translucent square was) */
-.log--01 { display: flex; flex-direction: column; }
-.log-01-body {
-  position: relative;
-  flex: 1;
-  font-size: max(17px, 2.05vw);
-  line-height: 1.28;
-  letter-spacing: -0.01em;
+.logs-icon {
+  display: block;
+  width: calc(236 * var(--u));
+  height: auto;
+  margin: 0 auto calc(47 * var(--u));
 }
 
-/* Hologram glasses: behind LOG 01 + LOG 02, i.e. from the page edge to the
-   right edge of the LOG 02 column. Side column = 40% of the inner width,
-   LOG 03 column = half of it minus the gap. */
+/* Hologram glasses: the width of the frame's grey rectangle (x 27, w 602),
+   centered on its middle (345 below LOG 02's top). The canvas is square so
+   the whole turn fits; it is transparent around the glasses. */
 .split-model {
   position: absolute;
   z-index: 0;
-  /* LOG 01's whole column; the glasses are pinned to its right side
-     (GlassesModel align="right") and LOG 01 flows to their left */
-  left: 0;
-  right: calc(100% - 1.8vw - 0.6 * (100% - 4.8vw));
-  /* fixed size (not % of the section): the text wrap changes the section's
-     height, which must not change the glasses' size */
-  top: 7vw;
-  height: 36vw;
+  left: calc(7 * var(--u));
+  top: calc((345 - 301) * var(--u));
+  width: calc(602 * var(--u));
+  height: calc(602 * var(--u));
   pointer-events: none;
 }
 
@@ -259,26 +282,6 @@ body {
 }
 .glasses-model canvas { display: block; width: 100%; height: 100%; }
 
-/* LOG 02 / LOG 03: narrow columns, always the same type (never fitted) */
-.log--02 p,
-.log--03 p {
-  font-size: max(12px, 0.95vw);
-  line-height: 1.5;
-}
-.log-03-photo {
-  display: block;
-  width: 82%; /* useWallOfText adjusts this so LOG 03 ends on the wall's line */
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  margin: 9% auto calc(9% + 1vw); /* centered, with even margins around it */
-}
-.log-03-icon {
-  display: block;
-  width: 56%;
-  aspect-ratio: 432 / 134; /* known height before the SVG loads, for the fitter */
-  margin: 1.4vw auto 0;
-}
-
 /* ---------- Footer ---------- */
 
 .site-footer {
@@ -292,7 +295,7 @@ body {
   font-size: max(11px, 0.75vw);
   letter-spacing: 0.02em;
 }
-.footer-wordmark {
+.footer-ring {
   display: block;
   width: 96px;
   height: auto;
@@ -305,11 +308,16 @@ body {
   :root { --header-h: 56px; } /* DOCK.headerMobile */
   .site-header-home { width: 130px; }
   .shop-button { top: 12px; padding: 8px 10px; font-size: 10px; }
-  .split { grid-template-columns: 1fr; padding: 40px 16px; min-height: auto; row-gap: 48px; }
   .site-footer { padding: 16px; }
-  .footer-wordmark { width: 80px; }
-  .split-col--side { grid-template-columns: 1fr; row-gap: 48px; }
-  .split-model { left: 0; right: 0; top: 60px; bottom: auto; height: 110vw; }
-  .log-01-body p + p { margin-top: 1em; }
-  .log-03-icon { margin-top: 32px; width: 60%; }
+  .footer-ring { width: 80px; }
+  .split { scroll-margin-top: var(--header-h); }
+  /* One column: photo, then each log with its title above the text */
+  .logs-photo { display: block; position: static; width: 100%; height: auto; aspect-ratio: 4 / 3; object-position: 50% 42%; }
+  .log,
+  .log--01 { display: block; margin: 32px 16px 0; font-size: 15px; }
+  .log-title { position: static; margin-bottom: 12px; text-align: left; }
+  .log-body,
+  .log--01 .log-body { padding-bottom: 16px; }
+  .split-model { position: relative; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; margin: -24% 0; }
+  .logs-icon { width: 50%; margin: 32px auto 40px; }
 }

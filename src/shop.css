@@ -1,4 +1,4 @@
-/* /shop: empty for now, a "coming soon" in the brand palette */
+/* /shop: "coming soon", then (FAST FORWARD) the SPRINT product page */
 :root {
   --brand-green: #1b3f35;
   --brand-blue: #1d6992;
@@ -8,6 +8,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
+body { overflow-x: clip; } /* the liquid leaves past the right edge */
 body {
   background: var(--brand-offwhite);
   color: var(--brand-darkgrey);
@@ -40,9 +41,26 @@ body {
   margin: 0;
   font-size: clamp(56px, 11vw, 190px);
   font-weight: 1000;
-  line-height: 0.88;
-  letter-spacing: -0.01em;
+  line-height: 0;
+  position: relative;
   color: var(--brand-green);
+}
+.shop-title svg {
+  display: block;
+  width: 3.6em;
+  height: 1.76em;
+  fill: currentColor;
+}
+/* Chrome animation, placed in the title's own em units: the video frame spans
+   x -2.4..7.2em, y -1.4..1.4em around the title's center (see shop.js) */
+.shop-liquid {
+  position: absolute;
+  left: calc(50% - 2.4em);
+  top: calc(50% - 1.4em);
+  width: 9.6em;
+  height: 2.8em;
+  opacity: 0;
+  pointer-events: none;
 }
 .shop-line {
   margin: 6px 0 0;
@@ -65,4 +83,160 @@ body {
   background: var(--brand-blue);
   border-color: var(--brand-blue);
   color: var(--brand-offwhite);
+}
+
+/* FAST FORWARD: same button as "back", bottom right, one second in */
+.shop-forward {
+  position: fixed;
+  right: 1.8vw;
+  bottom: 16px;
+  margin: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  animation: shop-forward-in 0.4s ease;
+}
+.shop-forward[hidden] { display: none; }
+@keyframes shop-forward-in { from { opacity: 0; } }
+
+/* Playing: everything but the title goes at once (keeping its space, so the
+   title doesn't move), then the title crossfades into chrome */
+.is-forwarding .shop > :not(.shop-title),
+.is-forwarding .shop-forward { visibility: hidden; animation: none; transition: none; }
+.shop-title svg,
+.shop-liquid { transition: opacity 0.9s ease; }
+.is-chrome .shop-title svg { opacity: 0; transition-delay: 0.25s; }
+.is-chrome .shop-liquid { opacity: 1; }
+
+.shop[hidden], .shop-product[hidden] { display: none; }
+
+/* Mouse trail layer (ChromeLogo.jsx, trailOnly): above everything, ignores clicks */
+.chrome-logo { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.chrome-logo canvas { display: block; width: 100%; height: 100%; }
+
+/* Product page, always fitted to the screen (no scrolling).
+   --u: one Figma pixel of the 1440-wide "shop" frame, by width. It sets the
+        columns: 20 | 791 | 20 | 589 | 20, at every size above phones.
+   --s: the same, but also limited by the screen's height. It sets type and
+        vertical spacing; the glasses and photo take the height that is left. */
+.shop-product {
+  container-type: inline-size;
+  --screen: 100vh;
+  height: var(--screen);
+  overflow: auto; /* only ever scrolls in tiny windows */
+  color: var(--brand-darkgrey);
+  animation: shop-product-in 1.1s ease both;
+}
+@supports (height: 100svh) { .shop-product { --screen: 100svh; } }
+@keyframes shop-product-in { from { opacity: 0; } }
+.product {
+  --u: calc(100cqw / 1440);
+  --s: min(var(--u), calc(var(--screen) / 1024));
+  position: relative;
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(var(--screen), calc(1024 * var(--u)));
+  display: grid;
+  grid-template-columns: calc(791 * var(--u)) calc(589 * var(--u));
+  grid-template-rows: calc(147 * var(--s)) minmax(0, 1fr) minmax(calc(350 * var(--s)), auto);
+  column-gap: calc(20 * var(--u));
+  padding: calc(71 * var(--s)) calc(20 * var(--u)) calc(70 * var(--s));
+}
+.product-head { position: relative; font-weight: 700; white-space: nowrap; }
+.product-kicker, .product-name { position: absolute; margin: 0; line-height: calc(75 * var(--s)); }
+.product-kicker { top: calc(17 * var(--s)); right: calc(100% - 183 * var(--s)); font-size: calc(24 * var(--s)); }
+.product-name { top: calc(40 * var(--s)); left: calc(203 * var(--s)); font-size: calc(96 * var(--s)); letter-spacing: -0.09em; color: var(--brand-green); }
+.product-viewer {
+  position: relative;
+  /* viewfinder corner brackets: a horizontal and a vertical line per corner */
+  --line: linear-gradient(var(--brand-darkgrey), var(--brand-darkgrey)) no-repeat;
+  --len: 18px;
+  background:
+    var(--line) 0 0 / var(--len) 1px, var(--line) 0 0 / 1px var(--len),
+    var(--line) 100% 0 / var(--len) 1px, var(--line) 100% 0 / 1px var(--len),
+    var(--line) 0 100% / var(--len) 1px, var(--line) 0 100% / 1px var(--len),
+    var(--line) 100% 100% / var(--len) 1px, var(--line) 100% 100% / 1px var(--len);
+}
+.product-model { position: absolute; inset: 0; }
+.product-model canvas { display: block; width: 100%; height: 100%; }
+.product-info {
+  padding-top: calc(57 * var(--s));
+  font-size: max(12px, min(calc(14 * var(--u)), calc(16 * var(--s)))); /* a bit larger on wide, short screens */
+  font-weight: 550;
+  line-height: 1.5;
+  letter-spacing: -0.04em;
+}
+.product-info p { margin: 0; }
+.product-info dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(20 * var(--u));
+  margin: 1em 0;
+}
+.product-info dl div { display: flex; justify-content: space-between; gap: 1em; border-bottom: 1px solid rgb(45 43 39 / 0.18); }
+.product-info dd { margin: 0; white-space: nowrap; }
+.product-photo {
+  grid-area: 1 / 2 / 4 / 3;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% 85%; /* when the screen is short, crop leaves, not the face */
+}
+/* Same faint pulsing chevron as the hero's scroll arrow */
+.product-arrow {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--brand-darkgrey);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: product-arrow-pulse 2.4s ease-in-out infinite;
+}
+.product-arrow svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.product-arrow--left { left: 0; }
+.product-arrow--right { right: 0; }
+.product-arrow:hover, .product-arrow:focus-visible { animation: none; opacity: 1; }
+@keyframes product-arrow-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) {
+  .product-arrow { animation: none; opacity: 0.6; }
+}
+
+/* Phones: one column; glasses and photo share the height the text leaves */
+@media (max-width: 720px) {
+  .product {
+    top: 0;
+    transform: none;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .product-head { display: flex; align-items: flex-start; gap: 10px; }
+  .product-kicker, .product-name { position: static; line-height: 1; }
+  .product-kicker { font-size: 13px; }
+  .product-name { font-size: 48px; }
+  .product-viewer { flex: 1 1 0; min-height: 0; }
+  .product-info { padding: 0; font-size: 12px; line-height: 1.4; }
+  .product-info dl { margin: 0.7em 0; column-gap: 14px; font-size: min(2.7cqw, 12px); line-height: 1.55; }
+  .product-info dl div { gap: 4px; }
+  .product-photo { flex: 1.5 1 0; height: auto; }
+}
+/* Phones held sideways and other very short windows */
+@media (min-width: 721px) and (max-height: 520px) {
+  .product { height: 100%; padding-block: 12px; grid-template-rows: 34px minmax(0, 1fr) auto; }
+  .product-kicker, .product-name { top: 0; line-height: 34px; }
+  .product-kicker { right: auto; left: 0; font-size: 12px; }
+  .product-name { left: 96px; font-size: 38px; }
+  .product-info { padding-top: 4px; font-size: 10px; line-height: 1.4; }
+  .product-info dl { margin: 0.5em 0; }
 }

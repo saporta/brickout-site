@@ -15,8 +15,8 @@ const MODEL_URL = `${import.meta.env.BASE_URL}models/glasses.glb`;
 const SPIN_SPEED = 0.05; // rad/s: one full turn about every 2 minutes
 const TILT = 0.12; // slight look-down so the top of the frame reads
 // The whole turning volume (bounding sphere) stays inside the canvas, so no
-// angle is ever cropped. <1 leaves a little air around it.
-const FILL = 0.96;
+// angle is ever cropped, and its sweep spans the canvas width.
+const FILL = 1;
 
 const HOLO = {
   color: '#1d6992', // --brand-blue
@@ -36,7 +36,8 @@ const REAL = {
 
 // Dark studio for the chrome: a few bright panels on black (what chrome
 // reflects is what makes it look like chrome; a white room washes it out).
-function buildStudioEnv(renderer) {
+// product: brighter, for the shop, where the chrome is always on show.
+function buildStudioEnv(renderer, product) {
   const studio = new THREE.Scene();
   studio.background = new THREE.Color(0x020202);
   const panel = (w, h, power, pos) => {
@@ -54,6 +55,17 @@ function buildStudioEnv(renderer) {
   panel(5, 2.5, 2.5, [0, 1, 6]); // soft front fill
   panel(8, 0.25, 8, [0, -0.3, -6]); // bright horizon line behind
   panel(8, 3, 0.4, [0, -5, 0]); // faint floor bounce
+  if (product) {
+    studio.background.setScalar(0.035);
+    // strips with dark gaps between them: that contrast is what reads as chrome
+    [-1, 1].forEach((side) => {
+      panel(0.7, 6, 5, [side * 6, 0.5, 0.6]);
+      panel(1.6, 6, 0.9, [side * 6, 0.5, -1.6]);
+      panel(0.5, 6, 4, [side * 5, 0.5, -4]);
+      panel(5, 0.5, 5, [side * 5, 3.2, 0]);
+    });
+    panel(7, 0.6, 4, [0, 3, 5]); // upper front
+  }
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(studio, 0.02).texture;
   pmrem.dispose();
@@ -62,10 +74,10 @@ function buildStudioEnv(renderer) {
 }
 
 // The model's own materials, rebuilt for a fade (transparent, studio env).
-function realMaterial(src, env) {
+function realMaterial(src, env, product) {
   if (src.name === 'Lens' || src.transmission > 0) {
     return new THREE.MeshPhysicalMaterial({
-      color: 0x0c0e10, metalness: 0, roughness: 0.03, envMap: env, envMapIntensity: 1.4,
+      color: 0x0c0e10, metalness: 0, roughness: 0.03, envMap: env, envMapIntensity: product ? 0.45 : 1.4,
       clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0, side: THREE.DoubleSide,
     });
   }
@@ -125,7 +137,12 @@ const BAND_PX = 4;
 
 // align: 'center', or 'right' to pin the glasses to the canvas's right edge
 // (the canvas can then be wider than the glasses, with room for text beside).
-export default function GlassesModel({ className = '', silhouetteRef = null, align = 'center' }) {
+// angleRef: hands the turning to the page (shop): always the real glasses, no
+// spin of their own, easing to angleRef.current, framed as large as a full
+// left/right turn allows.
+const TURN_FILL = 0.92; // share of the canvas a full turn uses with angleRef
+const TURN_EASE = 7; // 1/s
+export default function GlassesModel({ className = '', silhouetteRef = null, align = 'center', angleRef = null }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -136,7 +153,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping; // only affects the real (chrome) materials
     renderer.toneMappingExposure = REAL.exposure;
-    const env = buildStudioEnv(renderer);
+    const env = buildStudioEnv(renderer, !!angleRef);
     renderer.setClearColor(0x000000, 0);
     mount.appendChild(renderer.domElement);
 
@@ -171,6 +188,21 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       depthWrite: false,
     });
 
+    // Closest camera that keeps every point in frame at every angle.
+    const turnDistance = (halfV) => {
+      const tanV = Math.tan(halfV) * TURN_FILL;
+      const halfH = Math.atan(tanV * camera.aspect);
+      const [sin, cos] = [Math.sin(TILT), Math.cos(TILT)];
+      let d = 0;
+      for (let i = 0; i < samplePoints.length; i += 3) {
+        const r = Math.hypot(samplePoints[i], samplePoints[i + 2]);
+        const y = samplePoints[i + 1];
+        d = Math.max(d, r / Math.sin(halfH) + Math.abs(y) * sin);
+        for (const z of [-r, r]) d = Math.max(d, Math.abs(y * cos - z * sin) / tanV + y * sin + z * cos);
+      }
+      return d;
+    };
+
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = mount;
       if (!w || !h) return;
@@ -181,6 +213,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
       const halfMin = Math.min(halfV, Math.atan(Math.tan(halfV) * camera.aspect));
       camera.position.set(0, 0, radius / FILL / Math.sin(halfMin));
+      if (angleRef && samplePoints) camera.position.z = turnDistance(halfV);
       camera.lookAt(0, 0, 0);
       camera.near = camera.position.z / 100;
       camera.far = camera.position.z * 10;
@@ -203,7 +236,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       realModel.traverse((o) => {
         if (!o.isMesh) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const real = mats.map((m) => realMaterial(m, env));
+        const real = mats.map((m) => realMaterial(m, env, !!angleRef));
         realMaterials.push(...real);
         o.material = Array.isArray(o.material) ? real : real[0];
       });
@@ -253,6 +286,12 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
         }
       });
       samplePoints = new Float32Array(pts);
+      // Tight turning radius (the box's sphere is larger than the glasses),
+      // so their widest angle spans the canvas width.
+      let r2 = 0;
+      for (let i = 0; i < pts.length; i += 3) r2 = Math.max(r2, pts[i] ** 2 + pts[i + 1] ** 2 + pts[i + 2] ** 2);
+      radius = Math.sqrt(r2);
+      fit();
       if (silhouetteRef) silhouetteRef.current = api;
     });
 
@@ -323,6 +362,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       }
       return false;
     };
+    if (angleRef) spinner.rotation.y = angleRef.current;
     let real = 0; // 0 = hologram, 1 = real glasses
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -333,10 +373,14 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       const dt = clock.getDelta();
       if (!visible) return;
       if (!reduceMotion) {
-        spinner.rotation.y += dt * SPIN_SPEED;
+        if (!angleRef) spinner.rotation.y += dt * SPIN_SPEED;
         holoMaterial.uniforms.uTime.value += dt;
       }
-      const goal = isHovered() ? 1 : 0;
+      if (angleRef) {
+        const left = angleRef.current - spinner.rotation.y;
+        spinner.rotation.y += reduceMotion ? left : left * (1 - Math.exp(-dt * TURN_EASE));
+      }
+      const goal = angleRef || isHovered() ? 1 : 0;
       if (real !== goal) {
         const step = reduceMotion ? 1 : dt * REAL.fade;
         real = goal > real ? Math.min(goal, real + step) : Math.max(goal, real - step);
