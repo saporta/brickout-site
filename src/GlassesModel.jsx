@@ -4,12 +4,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 // SPRINT glasses from glasses/brickout.blend (front + arms + lenses,
-// modifiers applied, Draco-compressed) as a slowly turning brand-blue
+// modifiers applied, Draco-compressed) as a slowly turning off-white
 // hologram: see-through body with a glowing rim (fresnel), horizontal
 // scanlines, a light sweep travelling down, faint flicker, and the crisp
 // chamfer edges drawn as lines.
-// Hovering the glasses fades them to their real materials from the .blend
-// (chrome front, matte black arms, dark glass lenses) in a dark chrome studio.
+// The shop shows the real materials from the .blend instead (chrome front,
+// matte black arms, dark glass lenses) in a dark chrome studio.
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/glasses.glb`;
 const SPIN_SPEED = 0.05; // rad/s: one full turn about every 2 minutes
@@ -19,8 +19,8 @@ const TILT = 0.12; // slight look-down so the top of the frame reads
 const FILL = 1;
 
 const HOLO = {
-  color: '#1d6992', // --brand-blue
-  rimColor: '#2b84b8', // a touch lighter than the brand blue for the glowing edges
+  color: '#d3d1cf', // --brand-lightgrey
+  rimColor: '#fefef3', // --brand-offwhite
   bodyAlpha: 0.14, // how solid the faces are head-on
   rimAlpha: 0.9, // how solid the silhouette edges are
   scanlines: 140, // lines across the model's height
@@ -28,18 +28,25 @@ const HOLO = {
   edgeAngle: 35, // degrees: folds sharper than this get an edge line
 };
 
-const REAL = {
-  fade: 5, // 1/s: hover crossfade speed
-  hoverPad: 10, // px around the silhouette that still counts as hovering
-  exposure: 1.1,
+// Shop: a hologram layer over the chrome. Strong while the page starts up,
+// then settling to a faint tint that stays.
+const TINT = {
+  color: '#7dc0d4',
+  rimColor: '#b4e8f4',
+  start: 1,
+  end: 0.55,
+  settle: 1.3, // 1/s: how fast it calms down
+  chromeAtStart: 0.35, // how solid the chrome is under the full hologram
 };
+
+const EXPOSURE = 1.1; // of the real materials
 
 // Dark studio for the chrome: a few bright panels on black (what chrome
 // reflects is what makes it look like chrome; a white room washes it out).
-// product: brighter, for the shop, where the chrome is always on show.
-function buildStudioEnv(renderer, product) {
+// Bright enough to stand out on the dark pages.
+function buildStudioEnv(renderer) {
   const studio = new THREE.Scene();
-  studio.background = new THREE.Color(0x020202);
+  studio.background = new THREE.Color().setScalar(0.035);
   const panel = (w, h, power, pos) => {
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, h),
@@ -55,17 +62,14 @@ function buildStudioEnv(renderer, product) {
   panel(5, 2.5, 2.5, [0, 1, 6]); // soft front fill
   panel(8, 0.25, 8, [0, -0.3, -6]); // bright horizon line behind
   panel(8, 3, 0.4, [0, -5, 0]); // faint floor bounce
-  if (product) {
-    studio.background.setScalar(0.035);
-    // strips with dark gaps between them: that contrast is what reads as chrome
-    [-1, 1].forEach((side) => {
-      panel(0.7, 6, 5, [side * 6, 0.5, 0.6]);
-      panel(1.6, 6, 0.9, [side * 6, 0.5, -1.6]);
-      panel(0.5, 6, 4, [side * 5, 0.5, -4]);
-      panel(5, 0.5, 5, [side * 5, 3.2, 0]);
-    });
-    panel(7, 0.6, 4, [0, 3, 5]); // upper front
-  }
+  // strips with dark gaps between them: that contrast is what reads as chrome
+  [-1, 1].forEach((side) => {
+    panel(0.7, 6, 5, [side * 6, 0.5, 0.6]);
+    panel(1.6, 6, 0.9, [side * 6, 0.5, -1.6]);
+    panel(0.5, 6, 4, [side * 5, 0.5, -4]);
+    panel(5, 0.5, 5, [side * 5, 3.2, 0]);
+  });
+  panel(7, 0.6, 4, [0, 3, 5]); // upper front
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(studio, 0.02).texture;
   pmrem.dispose();
@@ -74,10 +78,10 @@ function buildStudioEnv(renderer, product) {
 }
 
 // The model's own materials, rebuilt for a fade (transparent, studio env).
-function realMaterial(src, env, product) {
+function realMaterial(src, env) {
   if (src.name === 'Lens' || src.transmission > 0) {
     return new THREE.MeshPhysicalMaterial({
-      color: 0x0c0e10, metalness: 0, roughness: 0.03, envMap: env, envMapIntensity: product ? 0.45 : 1.4,
+      color: 0x0c0e10, metalness: 0, roughness: 0.03, envMap: env, envMapIntensity: 0.45,
       clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0, side: THREE.DoubleSide,
     });
   }
@@ -113,7 +117,7 @@ const holoFragment = /* glsl */ `
   uniform float uBody;
   uniform float uRimAlpha;
   uniform float uLines;
-  uniform float uFade; // 1 = full hologram, 0 = gone (hover shows the real glasses)
+  uniform float uFade; // 1 = full hologram, 0 = gone
   varying vec3 vNormal;
   varying vec3 vViewDir;
   varying float vHeight;
@@ -152,8 +156,8 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.AgXToneMapping; // only affects the real (chrome) materials
-    renderer.toneMappingExposure = REAL.exposure;
-    const env = buildStudioEnv(renderer, !!angleRef);
+    renderer.toneMappingExposure = EXPOSURE;
+    const env = angleRef ? buildStudioEnv(renderer) : null; // only the real materials need it
     renderer.setClearColor(0x000000, 0);
     mount.appendChild(renderer.domElement);
 
@@ -168,8 +172,8 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       vertexShader: holoVertex,
       fragmentShader: holoFragment,
       uniforms: {
-        uColor: { value: new THREE.Color(HOLO.color) },
-        uRim: { value: new THREE.Color(HOLO.rimColor) },
+        uColor: { value: new THREE.Color(angleRef ? TINT.color : HOLO.color) },
+        uRim: { value: new THREE.Color(angleRef ? TINT.rimColor : HOLO.rimColor) },
         uTime: { value: 0 },
         uScale: { value: 1 },
         uBody: { value: HOLO.bodyAlpha },
@@ -182,7 +186,7 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       side: THREE.DoubleSide,
     });
     const edgeMaterial = new THREE.LineBasicMaterial({
-      color: HOLO.rimColor,
+      color: angleRef ? TINT.rimColor : HOLO.rimColor,
       transparent: true,
       opacity: HOLO.edgeAlpha,
       depthWrite: false,
@@ -231,16 +235,17 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
     loader.load(MODEL_URL, (gltf) => {
       if (disposed) return;
       const model = gltf.scene;
-      // The real glasses: a copy with the model's own materials.
-      realModel = model.clone(true);
-      realModel.traverse((o) => {
-        if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const real = mats.map((m) => realMaterial(m, env, !!angleRef));
-        realMaterials.push(...real);
-        o.material = Array.isArray(o.material) ? real : real[0];
-      });
-      realModel.visible = false;
+      // Shop: the real glasses, a copy with the model's own materials.
+      if (angleRef) {
+        realModel = model.clone(true);
+        realModel.traverse((o) => {
+          if (!o.isMesh) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          const real = mats.map((m) => realMaterial(m, env));
+          realMaterials.push(...real);
+          o.material = Array.isArray(o.material) ? real : real[0];
+        });
+      }
       const edges = [];
       model.traverse((o) => {
         if (!o.isMesh) return;
@@ -258,8 +263,10 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
 
       const box = new THREE.Box3().setFromObject(model);
       model.position.sub(box.getCenter(new THREE.Vector3()));
-      realModel.position.copy(model.position);
-      spinner.add(realModel);
+      if (realModel) {
+        realModel.position.copy(model.position);
+        spinner.add(realModel);
+      }
       radius = box.getBoundingSphere(new THREE.Sphere()).radius;
       holoMaterial.uniforms.uScale.value = 1 / (box.getSize(new THREE.Vector3()).y / 2);
       spinner.add(model);
@@ -293,6 +300,10 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       radius = Math.sqrt(r2);
       fit();
       if (silhouetteRef) silhouetteRef.current = api;
+      if (angleRef) { // the shop mounts hidden: have the chrome ready before it shows
+        applyTint();
+        renderer.compile(scene, camera);
+      }
     });
 
     let samplePoints = null;
@@ -329,41 +340,32 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       },
     };
 
-    const resizeObserver = new ResizeObserver(fit);
+    const resizeObserver = new ResizeObserver(() => {
+      fit();
+      renderer.render(scene, camera); // resizing clears the canvas: redraw in the same frame
+    });
     resizeObserver.observe(mount);
     fit();
 
     // Only render while visible.
     let visible = true;
-    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    const io = new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; }); // the latest state: several can arrive at once
     io.observe(mount);
 
-    // Hover: the layer sits under the text (no mouse events), so the pointer
-    // is tested against the glasses' real silhouette once per frame.
-    let pointer = null;
-    const onPointerMove = (e) => {
-      pointer = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY };
-    };
-    const onPointerOut = () => { pointer = null; };
-    window.addEventListener('pointermove', onPointerMove);
-    document.documentElement.addEventListener('pointerleave', onPointerOut);
-    const isHovered = () => {
-      if (!pointer || !samplePoints) return false;
-      const rect = mount.getBoundingClientRect();
-      const x = pointer.x - rect.left;
-      const y = pointer.y - rect.top;
-      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return false;
-      const { min, max } = api.bands();
-      const pad = REAL.hoverPad;
-      const r0 = Math.max(0, Math.floor((y - pad) / BAND_PX));
-      const r1 = Math.min(min.length - 1, Math.floor((y + pad) / BAND_PX));
-      for (let r = r0; r <= r1; r += 1) {
-        if (x >= min[r] - pad && x <= max[r] + pad) return true;
-      }
-      return false;
-    };
     if (angleRef) spinner.rotation.y = angleRef.current;
-    let real = 0; // 0 = hologram, 1 = real glasses
+    // Shop: lays `tint` of the hologram over the chrome.
+    let tint = TINT.end;
+    const applyTint = () => {
+      const chrome = THREE.MathUtils.mapLinear(tint, TINT.end, TINT.start, 1, TINT.chromeAtStart);
+      holoMaterial.uniforms.uFade.value = tint;
+      edgeMaterial.opacity = HOLO.edgeAlpha * tint;
+      realMaterials.forEach((m) => {
+        m.opacity = chrome;
+        m.depthWrite = chrome > 0.98;
+      });
+    };
+    const startTint = () => { tint = TINT.start; applyTint(); };
+    if (angleRef) window.addEventListener('shop-glasses-on', startTint);
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const clock = new THREE.Clock();
@@ -380,19 +382,10 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
         const left = angleRef.current - spinner.rotation.y;
         spinner.rotation.y += reduceMotion ? left : left * (1 - Math.exp(-dt * TURN_EASE));
       }
-      const goal = angleRef || isHovered() ? 1 : 0;
-      if (real !== goal) {
-        const step = reduceMotion ? 1 : dt * REAL.fade;
-        real = goal > real ? Math.min(goal, real + step) : Math.max(goal, real - step);
-        const ease = real * real * (3 - 2 * real);
-        holoMaterial.uniforms.uFade.value = 1 - ease;
-        edgeMaterial.opacity = HOLO.edgeAlpha * (1 - ease);
-        realMaterials.forEach((m) => {
-          m.opacity = ease;
-          m.depthWrite = ease > 0.98;
-        });
-        if (realModel) realModel.visible = ease > 0.001;
-        spinner.children.forEach((c) => { if (c !== realModel) c.visible = ease < 0.999; });
+      if (angleRef && tint !== TINT.end) {
+        tint = TINT.end + (tint - TINT.end) * Math.exp(-dt * TINT.settle);
+        if (tint - TINT.end < 0.004) tint = TINT.end;
+        applyTint();
       }
       renderer.render(scene, camera);
     };
@@ -404,10 +397,9 @@ export default function GlassesModel({ className = '', silhouetteRef = null, ali
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       io.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
-      document.documentElement.removeEventListener('pointerleave', onPointerOut);
+      window.removeEventListener('shop-glasses-on', startTint);
       realMaterials.forEach((m) => m.dispose());
-      env.dispose();
+      if (env) env.dispose();
       scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       holoMaterial.dispose();
       edgeMaterial.dispose();

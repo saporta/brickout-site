@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-// Live text wrap around the turning hologram glasses (LOG 02).
+// Live text wrap around the turning hologram glasses (LOG 03).
 //
 // CSS can't wrap text around a turning 3D object, so this
 // lays the text out itself: for every line it asks the glasses for the span
@@ -21,9 +21,9 @@ const RESERVE_ANGLES = 24; // turn samples used to reserve the height
 const RELAYOUT_STEP = 0.004; // radians of turn between re-flows
 
 const COLUMNS = [
-  { sources: '.log--02 .log-body p' },
+  { sources: '.log--03 .log-body p' },
 ];
-const FRAME = '.log--02'; // positioned parent of the glasses: shared coordinates
+const FRAME = '.log--03'; // positioned parent of the glasses: shared coordinates
 
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

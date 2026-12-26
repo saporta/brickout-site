@@ -3,7 +3,15 @@ import GlassesModel from './GlassesModel.jsx';
 
 // The shop itself (Figma frame "shop"), revealed by shop.js once the COMING
 // SOON liquid is gone. Figures come from the glasses' build notes.
-const PHOTO = `${import.meta.env.BASE_URL}images/sprint_shop.jpg`;
+const IMAGES = `${import.meta.env.BASE_URL}images/`;
+// Reel order, top to bottom (all 2:3)
+const PHOTOS = [
+  ['sprint_shop.jpg', 'A man lying in green undergrowth, wearing silver SPRINT sunglasses'],
+  ['sprint_reel_1.jpg', 'A man seen from behind in a black puffer jacket, smoking, wearing SPRINT sunglasses'],
+  ['sprint_reel_2.jpg', 'Portrait against dark ivy, wearing silver SPRINT sunglasses'],
+  ['sprint_reel_3.jpg', 'Close profile against ivy, the BRICKOUT logo on the temple of the sunglasses'],
+  ['sprint_reel_4.jpg', 'Blurred profile in green light, the sunglasses leaving a trail'],
+];
 const STEP = Math.PI / 6; // one tap on an arrow
 const HOLD_SPEED = 1.8; // rad/s while an arrow is held
 const HOLD_DELAY = 250; // ms before a press counts as holding
@@ -74,30 +82,42 @@ export default function ShopProduct() {
   }, []);
 
   return (
-    <div className="product">
-      <header className="product-head">
-        <p className="product-kicker">ARTIFACT 01</p>
-        <h1 className="product-name">SPRINT</h1>
-      </header>
-      <div className="product-viewer">
-        <GlassesModel className="product-model" angleRef={angle} />
-        <RotateButton dir={-1} turn={turn} />
-        <RotateButton dir={1} turn={turn} />
+    <>
+      <div className="product-shade" aria-hidden="true" />
+      <a className="product-home" href={import.meta.env.BASE_URL} aria-label="BRICKOUT, back to the main page" />
+      <div className="product">
+        <header className="product-head">
+          <p className="product-kicker">ARTIFACT 01</p>
+          <h1 className="product-name">SPRINT</h1>
+        </header>
+        <div className="product-viewer">
+          <GlassesModel className="product-model" angleRef={angle} />
+          <RotateButton dir={-1} turn={turn} />
+          <RotateButton dir={1} turn={turn} />
+        </div>
+        <div className="product-info">
+          <p>
+            // ARTIFACT_01 :: WRAPAROUND EYEWEAR UNIT. Built to hold position under motion.
+            {' '}Faceted corners fold the frame around the head, pads are part of the shell,
+            {' '}lenses cut glare and keep signal. Genderless by design. One operator per unit.
+          </p>
+          <dl>
+            {SPECS.map(([key, value]) => (
+              <div key={key}><dt>// {key}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+          <p>&gt;&gt; STATUS :: FORWARD MOTION ENGAGED //</p>
+        </div>
       </div>
-      <div className="product-info">
-        <p>
-          // ARTIFACT_01 :: WRAPAROUND EYEWEAR UNIT. Built to hold position under motion.
-          {' '}Faceted corners fold the frame around the head, pads are part of the shell,
-          {' '}lenses cut glare and keep signal. Genderless by design. One operator per unit.
-        </p>
-        <dl>
-          {SPECS.map(([key, value]) => (
-            <div key={key}><dt>// {key}</dt><dd>{value}</dd></div>
-          ))}
-        </dl>
-        <p>&gt;&gt; STATUS :: FORWARD MOTION ENGAGED //</p>
+      <div className="product-reel">
+        <div className="product-screen">
+          <div className="product-reel-strip">
+            {[...PHOTOS, ...PHOTOS].map(([file, alt], i) => (
+              <img key={i} src={IMAGES + file} alt={i < PHOTOS.length ? alt : ''} width="1200" height="1800" />
+            ))}
+          </div>
+        </div>
       </div>
-      <img className="product-photo" src={PHOTO} alt="A man lying in green undergrowth, wearing silver SPRINT sunglasses" width="1200" height="1800" />
-    </div>
+    </>
   );
 }

@@ -51,7 +51,7 @@ const LOGO_WIDTH_DESKTOP = 0.62;
 const LOGO_WIDTH_MOBILE = 0.88;
 
 // Scroll-to-header: over the first DOCK.distance × viewport height of scroll the
-// logo shrinks from hero size to DOCK.width px and rises into the header bar.
+// logo shrinks from hero size to DOCK.width px and rises to the top.
 // Keep header / headerMobile in sync with --header-h in style.css.
 const DOCK = {
   distance: 0.75,
@@ -59,6 +59,10 @@ const DOCK = {
   widthMobile: 112,
   header: 64,
   headerMobile: 56,
+  // where the docked logo's middle sits, px from the top: level with the
+  // middle of the SHOP BRICKOUT button
+  center: 37,
+  centerMobile: 28,
 };
 
 // Soft-edged softbox: bright, flat middle with a smooth falloff to the edges,
@@ -247,8 +251,10 @@ const trailFragment = /* glsl */ `
     gl_FragColor = vec4(col, alpha);
   }`;
 
-// trailOnly: just the mouse trail, no logo (shop page).
-export default function ChromeLogo({ trailOnly = false }) {
+// anchor (shop page): selector of the element the logo sits in, small and
+// still, once the 'shop-product-on' event says it is there. Until then only
+// the mouse trail is drawn.
+export default function ChromeLogo({ anchor = null }) {
   const mountRef = useRef(null);
 
   useEffect(() => {
@@ -292,6 +298,8 @@ export default function ChromeLogo({ trailOnly = false }) {
     const logoGroup = new THREE.Group();
     scene.add(logoGroup);
     let logoWidth = 4;
+    let dirty = true; // shop: something other than the trail changed, draw a frame
+    logoGroup.visible = !anchor;
 
     // 2-3. Post-processing chain, linear HDR with MSAA.
     const composerTarget = new THREE.WebGLRenderTarget(1, 1, {
@@ -380,10 +388,25 @@ export default function ChromeLogo({ trailOnly = false }) {
       camera.position.set(0, 0, viewWidth / 2 / Math.tan(halfFovH));
       camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
+      if (anchor) placeAtAnchor();
+      dirty = true;
     };
+    // Size and move the logo by zooming / shifting the camera image.
+    const place = (width, centerX, centerY) => {
+      const { clientWidth: w, clientHeight: h } = mount;
+      camera.zoom = width / ((w < 720 ? LOGO_WIDTH_MOBILE : LOGO_WIDTH_DESKTOP) * w);
+      camera.setViewOffset(w, h, w / 2 - centerX, h / 2 - centerY, w, h);
+      camera.updateProjectionMatrix();
+    };
+    const placeAtAnchor = () => {
+      const box = document.querySelector(anchor)?.getBoundingClientRect();
+      if (box?.width) place(box.width, box.left + box.width / 2, box.top + box.height / 2);
+    };
+    const onProductOn = () => { logoGroup.visible = true; placeAtAnchor(); dirty = true; };
+    if (anchor) window.addEventListener('shop-product-on', onProductOn);
 
     let disposed = false;
-    if (!trailOnly) new GLTFLoader().load(LOGO_URL, (gltf) => {
+    new GLTFLoader().load(LOGO_URL, (gltf) => {
       if (disposed) return;
       const model = gltf.scene;
       model.traverse((o) => {
@@ -489,17 +512,14 @@ export default function ChromeLogo({ trailOnly = false }) {
       const { clientWidth: w, clientHeight: h } = mount;
       if (!w || !h) return;
       const mobile = w < 720;
-      const headerH = mobile ? DOCK.headerMobile : DOCK.header;
+      const dockY = mobile ? DOCK.centerMobile : DOCK.center;
       const dockWidth = mobile ? DOCK.widthMobile : DOCK.width;
       const startWidth = (mobile ? LOGO_WIDTH_MOBILE : LOGO_WIDTH_DESKTOP) * w;
       const raw = Math.min(Math.max(window.scrollY / (h * DOCK.distance), 0), 1);
       const t = raw * raw * (3 - 2 * raw); // smoothstep
 
       const width = startWidth + (dockWidth - startWidth) * t;
-      const centerY = h / 2 + (headerH / 2 - h / 2) * t;
-      camera.zoom = width / startWidth;
-      camera.setViewOffset(w, h, 0, h / 2 - centerY, w, h);
-      camera.updateProjectionMatrix();
+      place(width, w / 2, h / 2 + (dockY - h / 2) * t);
 
       if (Math.abs(t - lastDock) > 0.0005) {
         root.style.setProperty('--dock', t.toFixed(3));
@@ -514,7 +534,7 @@ export default function ChromeLogo({ trailOnly = false }) {
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       if (renderer.getPixelRatio() !== currentPixelRatio()) fit();
-      if (!trailOnly) updateDock();
+      if (!anchor) updateDock();
 
       if (current.distanceToSquared(target) > 1e-7 || reflectionsDirty) {
         current.lerp(target, 0.08);
@@ -524,11 +544,13 @@ export default function ChromeLogo({ trailOnly = false }) {
         mainLight.position.copy(lightPos);
         cubeCamera.update(renderer, studio); // only re-render reflections when the light moves
         reflectionsDirty = false;
+        if (logoGroup.visible) dirty = true;
       }
 
       updateTrail();
-      // Nothing to draw between strokes (one last frame clears the canvas).
-      if (trailOnly && !trailQuad.visible && !trailShown) return;
+      // Shop: nothing to draw while mouse and light rest (one last frame clears the trail).
+      if (anchor && !trailQuad.visible && !trailShown && !dirty) return;
+      dirty = false;
       trailShown = trailQuad.visible;
       grain.uniforms.seed.value = (grain.uniforms.seed.value + 1.618) % 100;
       composer.render();
@@ -539,6 +561,7 @@ export default function ChromeLogo({ trailOnly = false }) {
       disposed = true;
       cancelAnimationFrame(frameId);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('shop-product-on', onProductOn);
       window.removeEventListener('pointermove', onTrailMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);

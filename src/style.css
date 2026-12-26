@@ -6,11 +6,11 @@
   -moz-osx-font-smoothing: grayscale;
 
   /* Brand palette (left strip of the branding board) */
-  --brand-green: #1b3f35;
-  --brand-blue: #1d6992;
   --brand-offwhite: #fefef3;
   --brand-lightgrey: #d3d1cf;
   --brand-darkgrey: #2d2b27;
+  --brand-green: #1b3f35;
+  --lime: #b4ff1a; /* bright edge at the very end of the page */
 
   --bg: #2d2b27;
   --line: #ffffff1a;
@@ -53,8 +53,31 @@ body {
 .hero-shade {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at center, #0000 0%, #0000004d 55%, #000000b3 100%);
+  --darken: 0.45; /* even darkening: 0 = none, 1 = black */
+  background:
+    radial-gradient(ellipse at center, #0000 0%, #0000004d 55%, #000000b3 100%),
+    rgb(0 0 0 / var(--darken));
   pointer-events: none;
+}
+
+/* The bottom of the hero melts into the grey of the section below (eased
+   stops, so no edge shows where the fade starts or ends) */
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(45 43 39 / 0) 0%,
+    rgb(45 43 39 / 0.07) 18%,
+    rgb(45 43 39 / 0.26) 38%,
+    rgb(45 43 39 / 0.55) 58%,
+    rgb(45 43 39 / 0.84) 78%,
+    rgb(45 43 39 / 0.97) 92%,
+    var(--brand-darkgrey) 100%
+  );
 }
 
 /* Logo layer: fixed over the whole page, shrinks into the header on scroll.
@@ -95,7 +118,7 @@ body {
   left: 50%;
   z-index: 21;
   width: 170px;
-  height: var(--header-h);
+  height: calc(var(--header-h) + 8px);
   transform: translateX(-50%);
   visibility: hidden;
 }
@@ -105,8 +128,8 @@ body {
    off-white (it always sits on the hero or the dark header) */
 .shop-button {
   position: fixed;
-  top: 16px;
-  right: 1.8vw;
+  top: 18px;
+  right: 48px;
   z-index: 30; /* above the chrome logo layer */
   padding: 10px 16px;
   border: 1px solid rgba(254, 254, 243, 0.4);
@@ -120,9 +143,9 @@ body {
 }
 .shop-button:hover,
 .shop-button:focus-visible {
-  background: var(--brand-green);
-  border-color: var(--brand-green);
-  color: var(--brand-offwhite);
+  background: var(--brand-offwhite);
+  border-color: var(--brand-offwhite);
+  color: var(--brand-darkgrey);
 }
 .chrome-logo canvas {
   display: block;
@@ -175,6 +198,23 @@ body {
 
 /* ---------- Logs (Figma frame "landing", 1440 wide) ---------- */
 
+/* Everything under the hero: grey for the first half, then a
+   gradient down through the footer */
+.lower {
+  background: linear-gradient(
+    to bottom,
+    var(--brand-darkgrey) 50%,
+    /* lime glow: eased in, never fully lime */
+    var(--brand-green) calc(100% - 18vh),
+    color-mix(in oklab, var(--lime) 3%, var(--brand-green)) calc(100% - 13vh),
+    color-mix(in oklab, var(--lime) 9%, var(--brand-green)) calc(100% - 9vh),
+    color-mix(in oklab, var(--lime) 18%, var(--brand-green)) calc(100% - 6vh),
+    color-mix(in oklab, var(--lime) 31%, var(--brand-green)) calc(100% - 3.5vh),
+    color-mix(in oklab, var(--lime) 46%, var(--brand-green)) calc(100% - 1.5vh),
+    color-mix(in oklab, var(--lime) 60%, var(--brand-green)) 100%
+  );
+}
+
 .split,
 .site-footer {
   /* GT Pressura Mono (installed trial on this machine), free fallback for everyone else */
@@ -183,27 +223,28 @@ body {
 
 /* --u is one pixel of the 1440px Figma frame, so every measure below is the
    number from the frame and the proportions hold at any width.
-   Columns: 20 | titles 386 | 26 | text 582 | 20 | photo 386 | 20 */
+   Columns: 20 | titles 386, right-aligned | 20 | text 378 | 231 | photo 405, to the edge */
 .split {
   --u: calc(100cqw / 1440);
   container-type: inline-size;
   scroll-margin-top: calc(var(--header-h) * 1.6); /* where the hero arrow stops: LOG 01 level with its title */
   display: flow-root;
   position: relative;
-  background: var(--brand-offwhite);
-  color: var(--brand-darkgrey);
+  min-height: calc(1283 * var(--u));
+  overflow: clip; /* the glasses' square canvas reaches past the bottom */
+  color: var(--brand-offwhite);
 }
 
 .log {
   position: relative;
   display: grid;
-  grid-template-columns: calc(386 * var(--u)) calc(582 * var(--u));
-  column-gap: calc(26 * var(--u));
+  grid-template-columns: calc(386 * var(--u)) calc(378 * var(--u));
+  column-gap: calc(20 * var(--u));
   margin-left: calc(20 * var(--u));
-  font-size: max(13px, calc(20 * var(--u)));
-  line-height: 1.35;
+  font-size: max(11px, calc(16 * var(--u)));
+  line-height: 1.375;
 }
-.log--01 { margin-top: calc(28 * var(--u)); }
+.log--01 { margin-top: calc(22 * var(--u)); }
 
 /* The title sticks while its own text scrolls by. The space before the next
    log is padding inside the text cell, so the title holds until the next
@@ -214,52 +255,46 @@ body {
   z-index: 2;
   align-self: start;
   margin: 0;
-  font-size: inherit;
-  font-weight: 800;
+  font-family: Khand, sans-serif;
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
   text-align: right;
-  color: var(--brand-green);
 }
 .log-body {
   position: relative;
   z-index: 1; /* text above the hologram */
-  padding-bottom: calc(57 * var(--u));
+  padding-top: calc(6 * var(--u)); /* first line level with the bigger title */
+  padding-bottom: calc(47 * var(--u));
 }
-.log--01 .log-body { padding-bottom: calc(49 * var(--u)); }
+.log--02 .log-body { padding-bottom: calc(26 * var(--u)); }
 .log p { margin: 0; }
 .nobreak { white-space: nowrap; }
 
 /* Highlighted words inside the logs */
 .log .accent {
-  color: var(--brand-green);
   font-weight: 800;
 }
 
-/* Photo: flush with the top of the section */
+/* Photo: 45 down, running off the right edge */
 .logs-photo {
   position: absolute;
-  top: 0;
-  right: calc(20 * var(--u));
-  width: calc(386 * var(--u));
-  height: calc(580 * var(--u));
+  top: calc(45 * var(--u));
+  left: calc(1035 * var(--u));
+  width: calc(405 * var(--u));
+  height: calc(608 * var(--u));
   object-fit: cover;
 }
-.logs-icon {
-  display: block;
-  width: calc(236 * var(--u));
-  height: auto;
-  margin: 0 auto calc(47 * var(--u));
-}
 
-/* Hologram glasses: the width of the frame's grey rectangle (x 27, w 602),
-   centered on its middle (345 below LOG 02's top). The canvas is square so
+/* Hologram glasses: the width of the frame's grey rectangle (x 629, w 589),
+   centered on its middle (114 below LOG 03's top). The canvas is square so
    the whole turn fits; it is transparent around the glasses. */
 .split-model {
   position: absolute;
   z-index: 0;
-  left: calc(7 * var(--u));
-  top: calc((345 - 301) * var(--u));
-  width: calc(602 * var(--u));
-  height: calc(602 * var(--u));
+  left: calc((629 - 20) * var(--u));
+  top: calc((114 - 589 / 2) * var(--u));
+  width: calc(589 * var(--u));
+  height: calc(589 * var(--u));
   pointer-events: none;
 }
 
@@ -290,7 +325,6 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 1.8vw;
-  background: var(--brand-darkgrey);
   color: var(--brand-lightgrey);
   font-size: max(11px, 0.75vw);
   letter-spacing: 0.02em;
@@ -302,22 +336,21 @@ body {
 }
 .footer-line { margin: 0; }
 .footer-line a { color: var(--brand-offwhite); }
-.footer-line a:hover { color: var(--brand-blue); }
+.footer-line a:hover { color: var(--brand-lightgrey); }
 
 @media (max-width: 720px) {
   :root { --header-h: 56px; } /* DOCK.headerMobile */
   .site-header-home { width: 130px; }
-  .shop-button { top: 12px; padding: 8px 10px; font-size: 10px; }
+  .shop-button { top: 13px; right: 30px; padding: 8px 7px; font-size: 10px; letter-spacing: 0.04em; }
   .site-footer { padding: 16px; }
   .footer-ring { width: 80px; }
-  .split { scroll-margin-top: var(--header-h); }
+  .split { min-height: 0; scroll-margin-top: var(--header-h); }
   /* One column: photo, then each log with its title above the text */
-  .logs-photo { display: block; position: static; width: 100%; height: auto; aspect-ratio: 4 / 3; object-position: 50% 42%; }
+  .logs-photo { display: block; position: static; margin-top: 20px; width: 100%; height: auto; aspect-ratio: 4 / 3; object-position: 50% 42%; }
   .log,
   .log--01 { display: block; margin: 32px 16px 0; font-size: 15px; }
-  .log-title { position: static; margin-bottom: 12px; text-align: left; }
+  .log-title { position: static; margin-bottom: 12px; font-size: min(7vw, 28px); text-align: left; }
   .log-body,
-  .log--01 .log-body { padding-bottom: 16px; }
+  .log--02 .log-body { padding: 0 0 16px; }
   .split-model { position: relative; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; margin: -24% 0; }
-  .logs-icon { width: 50%; margin: 32px auto 40px; }
 }

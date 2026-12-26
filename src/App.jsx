@@ -81,6 +81,7 @@ export default function App() {
         </section>
 
         {/* Layout from the Figma frame "landing": titles / text / photo */}
+        <div className="lower">
         <section className="split" ref={splitRef}>
           <img className="logs-photo" src={`${import.meta.env.BASE_URL}images/sprint.jpg`} alt="Side profile of a man in motion wearing SPRINT glasses, lit cyan in the dark" />
           <article className="log log--01">
@@ -103,7 +104,6 @@ export default function App() {
             </div>
           </article>
           <article className="log log--02">
-            <GlassesModel className="split-model" silhouetteRef={silhouetteRef} />
             <h2 className="log-title">LOG 02 // BRICKOUT</h2>
             <div className="log-body">
               <p>
@@ -122,6 +122,7 @@ export default function App() {
             </div>
           </article>
           <article className="log log--03">
+            <GlassesModel className="split-model" silhouetteRef={silhouetteRef} />
             <h2 className="log-title">LOG 03 // SPRINT</h2>
             <div className="log-body">
               <p>
@@ -132,17 +133,16 @@ export default function App() {
               </p>
             </div>
           </article>
-          <img className="logs-icon" src={`${import.meta.env.BASE_URL}images/glasses_icon.svg`} alt="" />
         </section>
+        <footer className="site-footer" role="contentinfo">
+          <img className="footer-ring" src={`${import.meta.env.BASE_URL}images/brickout_ring.svg`} alt="BRICKOUT" />
+          <p className="footer-line">
+            &copy; 2026 BRICKOUT CO. &middot; Find us on{' '}
+            <a href="https://www.instagram.com/_brickout/" target="_blank" rel="noreferrer">Instagram</a>
+          </p>
+        </footer>
+        </div>
       </main>
-
-      <footer className="site-footer">
-        <img className="footer-ring" src={`${import.meta.env.BASE_URL}images/brickout_ring.svg`} alt="BRICKOUT" />
-        <p className="footer-line">
-          &copy; 2026 BRICKOUT CO. &middot; Find us on{' '}
-          <a href="https://www.instagram.com/_brickout/" target="_blank" rel="noreferrer">Instagram</a>
-        </p>
-      </footer>
     </>
   );
 }

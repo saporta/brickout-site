@@ -1,8 +1,10 @@
 // FAST FORWARD: COMING SOON turns to liquid chrome and is sucked off to the
-// right. The animation is a Blender (Cycles) render made with the logo's
+// left. The animation is a Blender (Cycles) render made with the logo's
 // chrome and lights. Browsers disagree on transparent video, so the file is a
 // plain MP4 with the picture on top and its alpha mask below; a small WebGL
 // shader joins the two onto a transparent canvas.
+
+import bootShop from './shopBoot.js';
 
 const VIDEO_URL = `${import.meta.env.BASE_URL}video/coming_soon_liquid.mp4`;
 const BUTTON_DELAY = 1000; // ms before FAST FORWARD appears
@@ -20,7 +22,7 @@ const FRAGMENT = `
     vec3 color = texture2D(frame, vec2(uv.x, 0.5 + uv.y * 0.5)).rgb; // already multiplied by alpha
     float alpha = texture2D(frame, vec2(uv.x, min(uv.y * 0.5, 0.499))).r;
     alpha = clamp((alpha - 0.02) / 0.96, 0.0, 1.0); // clean up compression noise
-    alpha *= smoothstep(1.0, 0.94, uv.x); // soft end for very wide screens
+    alpha *= smoothstep(0.0, 0.06, uv.x); // soft end for very wide screens
     gl_FragColor = vec4(min(color, vec3(alpha)), alpha);
   }`;
 
@@ -83,11 +85,12 @@ const videoReady = () => new Promise((resolve, reject) => {
 
 // The shop is built while the visitor is still on COMING SOON, so the glasses
 // are loaded by the time it fades in.
-// The liquid-chrome mouse trail from the landing page, over the whole shop.
+// The landing page's chrome layer: the liquid mouse trail over the whole shop,
+// and the BRICKOUT logo at the top once the product page is there.
 Promise.all([import('react'), import('react-dom/client'), import('./ChromeLogo.jsx')])
   .then(([React, { createRoot }, { default: ChromeLogo }]) => {
     createRoot(document.querySelector('.shop-trail'))
-      .render(React.createElement(ChromeLogo, { trailOnly: true }));
+      .render(React.createElement(ChromeLogo, { anchor: '.product-home' }));
   });
 
 const product = document.querySelector('.shop-product');
@@ -101,8 +104,10 @@ function mountProduct() {
 }
 async function showProduct() {
   await mountProduct();
+  bootShop(product); // sets the first stage before anything is visible
   document.querySelector('.shop').hidden = true;
   product.hidden = false;
+  window.dispatchEvent(new Event('shop-product-on')); // the chrome logo takes its place (ChromeLogo)
 }
 
 async function fastForward() {
