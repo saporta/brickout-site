@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import ChromeLogo from './ChromeLogo.jsx';
+import FilmPlayer from './FilmPlayer.jsx';
 import GlassesModel from './GlassesModel.jsx';
 import useFlowText from './useFlowText.js';
 
@@ -80,10 +81,10 @@ export default function App() {
           </button>
         </section>
 
-        {/* Layout from the Figma frame "landing": titles / text / photo */}
+        {/* Layout from the Figma frame "landing" */}
         <div className="lower">
         <section className="split" ref={splitRef}>
-          <img className="logs-photo" src={`${import.meta.env.BASE_URL}images/sprint.jpg`} alt="Side profile of a man in motion wearing SPRINT glasses, lit cyan in the dark" />
+          <GlassesModel className="split-model" silhouetteRef={silhouetteRef} />
           <article className="log log--01">
             <h2 className="log-title">LOG 01 // NEW FUTURE</h2>
             <div className="log-body">
@@ -103,6 +104,7 @@ export default function App() {
               </p>
             </div>
           </article>
+          <FilmPlayer />
           <article className="log log--02">
             <h2 className="log-title">LOG 02 // BRICKOUT</h2>
             <div className="log-body">
@@ -122,7 +124,6 @@ export default function App() {
             </div>
           </article>
           <article className="log log--03">
-            <GlassesModel className="split-model" silhouetteRef={silhouetteRef} />
             <h2 className="log-title">LOG 03 // SPRINT</h2>
             <div className="log-body">
               <p>

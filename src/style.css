@@ -1,18 +1,13 @@
+@import './brand.css';
+
 :root {
   font-family: 'Helvetica Neue', Arial, sans-serif;
   color: #e9e9e6;
-  background: #2d2b27;
+  background: var(--brand-darkgrey);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  /* Brand palette (left strip of the branding board) */
-  --brand-offwhite: #fefef3;
-  --brand-lightgrey: #d3d1cf;
-  --brand-darkgrey: #2d2b27;
-  --brand-green: #1b3f35;
-  --lime: #b4ff1a; /* bright edge at the very end of the page */
-
-  --bg: #2d2b27;
+  --bg: var(--brand-darkgrey);
   --line: #ffffff1a;
   --gutter: clamp(16px, 4vw, 64px);
   --header-h: 64px; /* keep in sync with DOCK.header in ChromeLogo.jsx */
@@ -66,16 +61,20 @@ body {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 45%;
+  height: 14%; /* only the very end of the hero */
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgb(45 43 39 / 0) 0%,
-    rgb(45 43 39 / 0.07) 18%,
-    rgb(45 43 39 / 0.26) 38%,
-    rgb(45 43 39 / 0.55) 58%,
-    rgb(45 43 39 / 0.84) 78%,
-    rgb(45 43 39 / 0.97) 92%,
+    color-mix(in srgb, var(--brand-darkgrey) 0%, transparent) 0%,
+    color-mix(in srgb, var(--brand-darkgrey) 0.2%, transparent) 10%,
+    color-mix(in srgb, var(--brand-darkgrey) 1.2%, transparent) 20%,
+    color-mix(in srgb, var(--brand-darkgrey) 3.3%, transparent) 30%,
+    color-mix(in srgb, var(--brand-darkgrey) 7.2%, transparent) 40%,
+    color-mix(in srgb, var(--brand-darkgrey) 13.2%, transparent) 50%,
+    color-mix(in srgb, var(--brand-darkgrey) 21.8%, transparent) 60%,
+    color-mix(in srgb, var(--brand-darkgrey) 33.9%, transparent) 70%,
+    color-mix(in srgb, var(--brand-darkgrey) 50.2%, transparent) 80%,
+    color-mix(in srgb, var(--brand-darkgrey) 71.8%, transparent) 90%,
     var(--brand-darkgrey) 100%
   );
 }
@@ -157,7 +156,7 @@ body {
 .hero-scroll {
   position: absolute;
   left: 50%;
-  bottom: clamp(16px, 4vh, 40px);
+  bottom: 12%; /* just above the fade */
   z-index: 25; /* above the logo layer (which ignores clicks anyway) */
   transform: translateX(-50%);
   width: 44px;
@@ -198,20 +197,23 @@ body {
 
 /* ---------- Logs (Figma frame "landing", 1440 wide) ---------- */
 
-/* Everything under the hero: grey for the first half, then a
-   gradient down through the footer */
+/* Everything under the hero: dark grey, turning deep cyan towards the end and
+   glowing brighter at the last edge. The stops are eased so no step shows. */
 .lower {
+  position: relative;
+  margin-top: -1px; /* overlaps the hero: no hairline between them at fractional zooms */
   background: linear-gradient(
     to bottom,
-    var(--brand-darkgrey) 50%,
-    /* lime glow: eased in, never fully lime */
-    var(--brand-green) calc(100% - 18vh),
-    color-mix(in oklab, var(--lime) 3%, var(--brand-green)) calc(100% - 13vh),
-    color-mix(in oklab, var(--lime) 9%, var(--brand-green)) calc(100% - 9vh),
-    color-mix(in oklab, var(--lime) 18%, var(--brand-green)) calc(100% - 6vh),
-    color-mix(in oklab, var(--lime) 31%, var(--brand-green)) calc(100% - 3.5vh),
-    color-mix(in oklab, var(--lime) 46%, var(--brand-green)) calc(100% - 1.5vh),
-    color-mix(in oklab, var(--lime) 60%, var(--brand-green)) 100%
+    var(--brand-darkgrey) calc(100% - 75vh),
+    color-mix(in oklab, var(--cyan-deep) 20%, var(--brand-darkgrey)) calc(100% - 52vh),
+    color-mix(in oklab, var(--cyan-deep) 65%, var(--brand-darkgrey)) calc(100% - 28vh),
+    var(--cyan-deep) calc(100% - 13vh),
+    color-mix(in oklab, var(--cyan-bright) 3%, var(--cyan-deep)) calc(100% - 9vh),
+    color-mix(in oklab, var(--cyan-bright) 9%, var(--cyan-deep)) calc(100% - 6.5vh),
+    color-mix(in oklab, var(--cyan-bright) 18%, var(--cyan-deep)) calc(100% - 4.5vh),
+    color-mix(in oklab, var(--cyan-bright) 31%, var(--cyan-deep)) calc(100% - 2.5vh),
+    color-mix(in oklab, var(--cyan-bright) 46%, var(--cyan-deep)) calc(100% - 1vh),
+    color-mix(in oklab, var(--cyan-bright) 60%, var(--cyan-deep)) 100%
   );
 }
 
@@ -223,28 +225,28 @@ body {
 
 /* --u is one pixel of the 1440px Figma frame, so every measure below is the
    number from the frame and the proportions hold at any width.
-   Columns: 20 | titles 386, right-aligned | 20 | text 378 | 231 | photo 405, to the edge */
+   Columns: titles up to 203, right-aligned | 20 | text 378.
+   LOG 01, the film across the page, LOG 02, then LOG 03 shifted right. */
 .split {
   --u: calc(100cqw / 1440);
   container-type: inline-size;
-  scroll-margin-top: calc(var(--header-h) * 1.6); /* where the hero arrow stops: LOG 01 level with its title */
+  scroll-margin-top: calc(var(--header-h) * 1.2); /* where the hero arrow stops: LOG 01 just below the header */
   display: flow-root;
   position: relative;
-  min-height: calc(1283 * var(--u));
-  overflow: clip; /* the glasses' square canvas reaches past the bottom */
+  padding-bottom: calc(153 * var(--u));
+  overflow: clip; /* the glasses' square canvas reaches past the top */
   color: var(--brand-offwhite);
 }
 
 .log {
   position: relative;
   display: grid;
-  grid-template-columns: calc(386 * var(--u)) calc(378 * var(--u));
+  grid-template-columns: calc(203 * var(--u)) calc(378 * var(--u));
   column-gap: calc(20 * var(--u));
-  margin-left: calc(20 * var(--u));
   font-size: max(11px, calc(16 * var(--u)));
   line-height: 1.375;
 }
-.log--01 { margin-top: calc(22 * var(--u)); }
+.log--01 { margin-top: calc(45 * var(--u)); }
 
 /* The title sticks while its own text scrolls by. The space before the next
    log is padding inside the text cell, so the title holds until the next
@@ -256,17 +258,22 @@ body {
   align-self: start;
   margin: 0;
   font-family: Khand, sans-serif;
-  font-size: calc(32 * var(--u));
+  font-size: max(11px, calc(20 * var(--u)));
   font-weight: 700;
+  line-height: max(15px, calc(22 * var(--u))); /* the text's, so first lines are level */
   text-align: right;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 .log-body {
   position: relative;
   z-index: 1; /* text above the hologram */
-  padding-top: calc(6 * var(--u)); /* first line level with the bigger title */
   padding-bottom: calc(47 * var(--u));
 }
-.log--02 .log-body { padding-bottom: calc(26 * var(--u)); }
+.log--02 { margin-top: calc(74 * var(--u)); }
+.log--02 .log-body { padding-bottom: calc(61 * var(--u)); }
+.log--03 { margin-left: calc(613 * var(--u)); }
+.log--03 .log-body { padding-bottom: 0; }
 .log p { margin: 0; }
 .nobreak { white-space: nowrap; }
 
@@ -275,26 +282,57 @@ body {
   font-weight: 800;
 }
 
-/* Photo: 45 down, running off the right edge */
-.logs-photo {
-  position: absolute;
-  top: calc(45 * var(--u));
-  left: calc(1035 * var(--u));
-  width: calc(405 * var(--u));
-  height: calc(608 * var(--u));
-  object-fit: cover;
+/* Film: a still across the page (20 px margins), turned a quarter
+   counter-clockwise as in the frame, with the play mark over it */
+.film {
+  display: block;
+  position: relative;
+  width: calc(1400 * var(--u));
+  aspect-ratio: 3 / 2;
+  margin: 0 calc(20 * var(--u));
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #000;
 }
+.film img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 66.667%; /* the upright 2:3 photo: its height becomes the box's width */
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.film video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film-play {
+  position: absolute;
+  left: 43.4%;
+  top: 32.6%;
+  width: 20%;
+  fill: #d9d9d9;
+  fill-opacity: 0.48;
+  transition: fill-opacity 0.2s ease;
+}
+button.film { cursor: pointer; }
+button.film:hover .film-play,
+button.film:focus-visible .film-play { fill-opacity: 0.8; }
 
-/* Hologram glasses: the width of the frame's grey rectangle (x 629, w 589),
-   centered on its middle (114 below LOG 03's top). The canvas is square so
-   the whole turn fits; it is transparent around the glasses. */
+/* Hologram glasses: the width of the frame's grey rectangle (x 426, w 791),
+   centered on its middle (y 247). The canvas is square so the whole turn
+   fits; it is transparent around the glasses. */
 .split-model {
   position: absolute;
   z-index: 0;
-  left: calc((629 - 20) * var(--u));
-  top: calc((114 - 589 / 2) * var(--u));
-  width: calc(589 * var(--u));
-  height: calc(589 * var(--u));
+  left: calc(426 * var(--u));
+  top: calc((247 - 791 / 2) * var(--u));
+  width: calc(791 * var(--u));
+  height: calc(791 * var(--u));
   pointer-events: none;
 }
 
@@ -325,7 +363,7 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 1.8vw;
-  color: var(--brand-lightgrey);
+  color: var(--brand-offwhite);
   font-size: max(11px, 0.75vw);
   letter-spacing: 0.02em;
 }
@@ -344,13 +382,16 @@ body {
   .shop-button { top: 13px; right: 30px; padding: 8px 7px; font-size: 10px; letter-spacing: 0.04em; }
   .site-footer { padding: 16px; }
   .footer-ring { width: 80px; }
-  .split { min-height: 0; scroll-margin-top: var(--header-h); }
+  .split { padding-bottom: 40px; scroll-margin-top: var(--header-h); }
   /* One column: photo, then each log with its title above the text */
-  .logs-photo { display: block; position: static; margin-top: 20px; width: 100%; height: auto; aspect-ratio: 4 / 3; object-position: 50% 42%; }
+  .film { width: 100%; margin: 28px 0 0; }
   .log,
-  .log--01 { display: block; margin: 32px 16px 0; font-size: 15px; }
-  .log-title { position: static; margin-bottom: 12px; font-size: min(7vw, 28px); text-align: left; }
+  .log--01,
+  .log--02,
+  .log--03 { display: block; margin: 32px 16px 0; font-size: 15px; }
+  .log-title { position: static; margin-bottom: 12px; font-size: 22px; line-height: 1.2; text-align: left; }
   .log-body,
-  .log--02 .log-body { padding: 0 0 16px; }
-  .split-model { position: relative; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; margin: -24% 0; }
+  .log--02 .log-body,
+  .log--03 .log-body { padding: 0 0 16px; }
+  .split-model { position: relative; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; margin: -20% 0 -26%; }
 }

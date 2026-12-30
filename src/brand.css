@@ -1,0 +1,11 @@
+/* Brand palette, shared by the landing page and the shop: change a color here
+   and it changes everywhere. (The browser-bar color can't read this file: it is
+   the theme-color line in shop/index.html.) */
+:root {
+  --brand-offwhite: #fefef3;
+  --brand-lightgrey: #d3d1cf;
+  --brand-darkgrey: #131313;
+  /* The glow at the end of both pages */
+  --cyan-deep: #0d4653;
+  --cyan-bright: #3fdcea;
+}
